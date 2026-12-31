@@ -311,7 +311,7 @@ public final class BloomSourceRenderer {
 
 		@Override
 		public ShaderSource.CachedIncludeSource getInclude(Identifier id) {
-			return ShaderSource.CachedIncludeSource.create(id, readResource("assets/" + id.getNamespace() + "/shaders/include/" + id.getPath() + ".glsl"));
+			return ShaderSource.CachedIncludeSource.create(id, readResource("assets/" + id.getNamespace() + "/shaders/include/" + id.getPath()));
 		}
 
 		private static String readResource(String path) {
