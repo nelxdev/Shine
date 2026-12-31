@@ -20,8 +20,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTerrainRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
@@ -97,7 +95,7 @@ public final class BloomPostProcessor {
 		BloomSourceRenderer.reset();
 	}
 
-	public static void prepareSourceIfEnabled(LevelRenderPassRenderContext context) {
+	public static void onLevelRendered() {
 		BloomConfig.Data config = BloomConfig.get();
 		if (!config.enabled || shouldSkipForIrisCompatibility()) {
 			return;
@@ -108,10 +106,12 @@ public final class BloomPostProcessor {
 			return;
 		}
 
-		BloomSourceRenderer.prepareSource(context);
+		BloomSourceRenderer.prepareSource();
+		BloomSourceRenderer.captureOpaqueTerrain(minecraft.levelRenderer);
+		renderIfEnabled();
 	}
 
-	public static void renderIfEnabled(LevelRenderPassRenderContext context) {
+	public static void renderIfEnabled() {
 		BloomConfig.Data config = BloomConfig.get();
 		if (!config.enabled || shouldSkipForIrisCompatibility()) {
 			return;

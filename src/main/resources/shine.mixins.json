@@ -5,6 +5,7 @@
 	"package": "com.bloom.mixin.client",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"LevelRendererMixin",
 		"SectionCompilerMixin",
 		"BlockModelLighterMixin",
 		"FluidRendererMixin",

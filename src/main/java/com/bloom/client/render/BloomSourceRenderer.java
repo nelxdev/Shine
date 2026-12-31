@@ -19,7 +19,6 @@ import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -78,7 +77,7 @@ public final class BloomSourceRenderer {
 		preparedThisFrame = false;
 	}
 
-	public static void prepareSource(LevelRenderPassRenderContext context) {
+	public static void prepareSource() {
 		preparedThisFrame = false;
 		Minecraft minecraft = Minecraft.getInstance();
 		RenderTarget mainTarget = minecraft.gameRenderer.mainRenderTarget();
@@ -89,7 +88,6 @@ public final class BloomSourceRenderer {
 			return;
 		}
 
-		clearAttachment();
 		if (sourceTarget == null) {
 			sourceTarget = new AttachedBloomRenderTarget();
 		}
@@ -105,7 +103,7 @@ public final class BloomSourceRenderer {
 		return preparedThisFrame && sourceTarget != null;
 	}
 
-	public static void captureOpaqueTerrain(LevelRenderPassRenderContext context) {
+	public static void captureOpaqueTerrain(net.minecraft.client.renderer.LevelRenderer levelRenderer) {
 		if (!preparedThisFrame || bloomAttachmentView == null) {
 			return;
 		}
@@ -117,7 +115,6 @@ public final class BloomSourceRenderer {
 			return;
 		}
 
-		LevelRenderer levelRenderer = context.levelRenderer();
 		SectionRenderDispatcher dispatcher = levelRenderer.sectionRenderDispatcher();
 
 		RenderPassLayout layout = RenderPassLayout.simple("shine_bloom_source", GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
@@ -269,15 +266,6 @@ public final class BloomSourceRenderer {
 		);
 		bloomDepthView = RenderSystem.getDevice().createTextureView(bloomDepthTexture);
 		return true;
-	}
-
-	private static void clearAttachment() {
-		if (bloomAttachmentTexture == null) {
-			return;
-		}
-
-		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-		encoder.clearColorTexture(bloomAttachmentTexture, new Vector4f(0.0F, 0.0F, 0.0F, 0.0F));
 	}
 
 	private static int getScaledDimension(int size) {
