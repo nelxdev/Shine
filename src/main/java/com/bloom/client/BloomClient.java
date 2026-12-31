@@ -12,21 +12,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.resources.Identifier;
 
 public class BloomClient implements ClientModInitializer {
+	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BloomMod.MOD_ID, "main"));
 	private static final KeyMapping TOGGLE_DEBUG_VIEW_KEY = KeyMappingHelper.registerKeyMapping(
-		new KeyMapping(
-			"key.shine.debug_view",
-			InputConstants.Type.KEYBOARD,
-			InputConstants.KEY_V,
-			KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BloomMod.MOD_ID, "main"))
-		)
+		new KeyMapping("key.shine.debug_view", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY)
 	);
 	private static final KeyMapping TOGGLE_BLOOM_KEY = KeyMappingHelper.registerKeyMapping(
-		new KeyMapping(
-			"key.shine.toggle",
-			InputConstants.Type.KEYBOARD,
-			InputConstants.KEY_B,
-			KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BloomMod.MOD_ID, "main"))
-		)
+		new KeyMapping("key.shine.toggle", InputConstants.Type.KEYBOARD, InputConstants.KEY_B, CATEGORY)
 	);
 
 	@Override
