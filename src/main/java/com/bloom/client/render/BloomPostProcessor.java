@@ -111,10 +111,8 @@ public final class BloomPostProcessor {
 		try {
 			BloomSourceRenderer.captureOpaqueTerrain(minecraft.levelRenderer);
 		} catch (RuntimeException e) {
-			if (!captureFailedLogged) {
-				BloomMod.LOGGER.warn("Shine bloom capture failed; disabling capture for this session.", e);
-				captureFailedLogged = true;
-			}
+			BloomMod.LOGGER.warn("Shine bloom capture failed; disabling capture for this session.", e);
+			captureFailedLogged = true;
 			return;
 		}
 		renderIfEnabled();

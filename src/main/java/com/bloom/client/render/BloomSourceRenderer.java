@@ -109,7 +109,7 @@ public final class BloomSourceRenderer {
 	}
 
 	public static void captureOpaqueTerrain(net.minecraft.client.renderer.LevelRenderer levelRenderer) {
-		if (!preparedThisFrame || bloomAttachmentView == null) {
+		if (!preparedThisFrame || bloomAttachmentView == null || captureFailedLogged) {
 			return;
 		}
 

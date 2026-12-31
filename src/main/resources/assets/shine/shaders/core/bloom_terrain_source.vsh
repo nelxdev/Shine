@@ -18,7 +18,7 @@ layout(location = 0) out float sphericalVertexDistance;
 layout(location = 1) out float cylindricalVertexDistance;
 layout(location = 2) out vec4 vertexColor;
 layout(location = 3) out vec2 texCoord0;
-layout(location = 4) out ivec2 lightCoords;
+layout(location = 4) flat out ivec2 lightCoords;
 
 void main() {
     vec3 pos = Position + ModelOffset;
