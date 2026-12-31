@@ -61,6 +61,7 @@ public final class BloomPostProcessor {
 	private static final Identifier SIXTYFOURTH_A_TARGET_ID = runtimeTarget("sixtyfourth_a");
 
 	private static boolean warnedChainLoadFailure;
+	private static boolean captureFailedLogged;
 	private static boolean warnedUniformWriteFailure;
 	private static boolean irisCompatibilityDisabled;
 	private static String irisCompatibilityMessage;
@@ -107,7 +108,15 @@ public final class BloomPostProcessor {
 		}
 
 		BloomSourceRenderer.prepareSource();
-		BloomSourceRenderer.captureOpaqueTerrain(minecraft.levelRenderer);
+		try {
+			BloomSourceRenderer.captureOpaqueTerrain(minecraft.levelRenderer);
+		} catch (RuntimeException e) {
+			if (!captureFailedLogged) {
+				BloomMod.LOGGER.warn("Shine bloom capture failed; disabling capture for this session.", e);
+				captureFailedLogged = true;
+			}
+			return;
+		}
 		renderIfEnabled();
 	}
 

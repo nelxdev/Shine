@@ -1,7 +1,9 @@
 package com.bloom.client.render;
 
 import com.bloom.BloomMod;
+import com.mojang.blaze3d.pipeline.PipelineCache;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -16,6 +18,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -50,6 +53,8 @@ public final class BloomSourceRenderer {
 	private static GpuTextureView bloomAttachmentView;
 	private static GpuTexture bloomDepthTexture;
 	private static GpuTextureView bloomDepthView;
+	private static PipelineCache pipelineCache;
+	private static boolean captureFailedLogged;
 	private static AttachedBloomRenderTarget sourceTarget;
 	private static boolean preparedThisFrame;
 
@@ -117,10 +122,13 @@ public final class BloomSourceRenderer {
 
 		SectionRenderDispatcher dispatcher = levelRenderer.sectionRenderDispatcher();
 
+		if (pipelineCache == null) {
+			pipelineCache = new PipelineCache(RenderSystem.getPipelineBuilder(), new ModShaderSource());
+		}
 		RenderPassLayout layout = RenderPassLayout.simple("shine_bloom_source", GpuFormat.RGBA8_UNORM, GpuFormat.D32_FLOAT);
-		CompiledRenderPipeline solidPipeline = RenderSystem.getCompiledPipeline(BLOOM_TERRAIN_SOLID_PIPELINE, layout.subpass(0));
-		CompiledRenderPipeline cutoutPipeline = RenderSystem.getCompiledPipeline(BLOOM_TERRAIN_CUTOUT_PIPELINE, layout.subpass(0));
-		CompiledRenderPipeline translucentPipeline = RenderSystem.getCompiledPipeline(BLOOM_TERRAIN_TRANSLUCENT_PIPELINE, layout.subpass(0));
+		CompiledRenderPipeline solidPipeline = pipelineCache.get(BLOOM_TERRAIN_SOLID_PIPELINE, layout.subpass(0));
+		CompiledRenderPipeline cutoutPipeline = pipelineCache.get(BLOOM_TERRAIN_CUTOUT_PIPELINE, layout.subpass(0));
+		CompiledRenderPipeline translucentPipeline = pipelineCache.get(BLOOM_TERRAIN_TRANSLUCENT_PIPELINE, layout.subpass(0));
 
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 		try (
@@ -292,6 +300,38 @@ public final class BloomSourceRenderer {
 			builder.withShaderDefine("ALPHA_CUTOUT", 0.5F);
 		}
 		return builder.build();
+	}
+
+	private static final class ModShaderSource implements ShaderSource {
+		@Override
+		public String getShader(Identifier id, ShaderType type) {
+			String extension = type == ShaderType.VERTEX ? "vsh" : "fsh";
+			return readResource("assets/" + id.getNamespace() + "/shaders/" + id.getPath() + "." + extension);
+		}
+
+		@Override
+		public ShaderSource.CachedIncludeSource getInclude(Identifier id) {
+			return ShaderSource.CachedIncludeSource.create(id, readResource("assets/" + id.getNamespace() + "/shaders/include/" + id.getPath() + ".glsl"));
+		}
+
+		private static String readResource(String path) {
+			String stripped = path.substring("assets/".length());
+			int slash = stripped.indexOf('/');
+			var id = Identifier.fromNamespaceAndPath(stripped.substring(0, slash), stripped.substring(slash + 1));
+			var resource = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(id);
+			if (resource.isEmpty()) {
+				throw new IllegalStateException("Missing shader resource: " + path);
+			}
+			try (var in = resource.get().open()) {
+				return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+			} catch (java.io.IOException e) {
+				throw new IllegalStateException("Failed to read shader resource: " + path, e);
+			}
+		}
+
+		@Override
+		public void close() {
+		}
 	}
 
 	private static final class AttachedBloomRenderTarget extends RenderTarget {
