@@ -311,7 +311,12 @@ public final class BloomSourceRenderer {
 
 		@Override
 		public ShaderSource.CachedIncludeSource getInclude(Identifier id) {
-			return ShaderSource.CachedIncludeSource.create(id, readResource("assets/" + id.getNamespace() + "/shaders/include/" + id.getPath()));
+			try {
+				return ShaderSource.CachedIncludeSource.create(id, readResource("assets/" + id.getNamespace() + "/shaders/include/" + id.getPath()));
+			} catch (RuntimeException e) {
+				// Never throw inside the shaderc callback: it crashes the JVM natively.
+				return ShaderSource.CachedIncludeSource.createError(e.getMessage());
+			}
 		}
 
 		private static String readResource(String path) {
@@ -319,6 +324,9 @@ public final class BloomSourceRenderer {
 			int slash = stripped.indexOf('/');
 			var id = Identifier.fromNamespaceAndPath(stripped.substring(0, slash), stripped.substring(slash + 1));
 			var resource = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(id);
+			if (resource.isEmpty() && !path.endsWith(".glsl")) {
+				return readResource(path + ".glsl");
+			}
 			if (resource.isEmpty()) {
 				throw new IllegalStateException("Missing shader resource: " + path);
 			}
